@@ -617,7 +617,11 @@ export function Testimonials() {
     let visible = Math.floor(element.clientWidth / getCardStep());
     let index =
       getCenteredIndex(element.scrollLeft) + direction * Math.max(visible, 1);
-    scrollTo(Math.min(Math.max(index, 0), people.length - 1));
+    index = Math.min(Math.max(index, 0), people.length - 1);
+    // Reaching either end selects the outermost person, which hides the arrow
+    if (getCenter(index) < 2) index = 0;
+    if (getCenter(index) > getMaxScroll() - 2) index = people.length - 1;
+    scrollTo(index);
   }
 
   function clearTarget() {
