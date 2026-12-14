@@ -1,7 +1,7 @@
 "use client";
 
 import * as Headless from "@headlessui/react";
-import { RefreshCw } from "lucide-react"; // เพิ่ม icon
+import { ChevronLeft, ChevronRight, RefreshCw } from "lucide-react"; // เพิ่ม icon
 import { clsx } from "clsx";
 import {
   MotionValue,
@@ -18,7 +18,7 @@ import { Link } from "./link";
 import { Badge } from "./ui/badge";
 // import { Heading, Subheading } from './text'
 
-// Display order of the position groups. Alumni come last, in this same order.
+// Display order of the positions, used in both the Current and Alumni tabs
 const positions = [
   "PI",
   "Clinician-Scientist",
@@ -209,7 +209,16 @@ const testimonials: Person[] = [
     position: "Medical Student",
     quote: `"The Sun never \nbothers me anyway."`,
     isAlumni: false,
-    info: `Punyawish is the youngest medical student in the lab, yet already recognized as one of its rising stars. Balancing a rigorous medical curriculum with research, he currently works under the supervision of Dr. Viola Störmer, where his exceptional coding skills have made him a key contributor to several projects.\n\nHis dedication, curiosity, and technical expertise make it clear that the question is not whether he’ll pursue a Ph.D. but rather when he’ll earn it.`,
+    info: `Punyawish joined as a medical student in the lab, yet already recognized as one of its rising stars. Balancing a rigorous medical curriculum with research, he currently works under the supervision of Dr. Viola Störmer, where his exceptional coding skills have made him a key contributor to several projects.\n\nHis dedication, curiosity, and technical expertise make it clear that the question is not whether he’ll pursue a Ph.D. but rather when he’ll earn it.`,
+  },
+  {
+    img: "/testimonials/Wipu.jpg",
+    name: "Wipu Setthawong",
+    title: "Medical Student",
+    position: "Medical Student",
+    quote: `"I'm Wipu"`,
+    isAlumni: false,
+    info: `Wipu joined as a medical student with an interest in computational and quantitative methods in biology. Wipu is currently studying how to use RNNs to study cognitive models.`,
   },
   {
     img: "/testimonials/Phare.jpg",
@@ -321,20 +330,43 @@ const testimonials: Person[] = [
   },
 ];
 
-const people = [...testimonials].sort(
-  (a, b) =>
-    Number(a.isAlumni) - Number(b.isAlumni) ||
-    positions.indexOf(a.position) - positions.indexOf(b.position),
-);
+// One tab's people sorted by position, and the index of each position's first card
+function buildTab(label: string, isAlumni: boolean) {
+  const people = testimonials
+    .filter((person) => person.isAlumni === isAlumni)
+    .sort(
+      (a, b) => positions.indexOf(a.position) - positions.indexOf(b.position),
+    );
+  const groups = positions
+    .map((position) => ({
+      label: position,
+      index: people.findIndex((person) => person.position === position),
+    }))
+    .filter(({ index }) => index !== -1);
+  return { label, people, groups };
+}
 
-// Each position with the index of its first card. Current members are sorted
-// first, so this only points at an alumni card if nobody current has the position.
-const groups = positions
-  .map((label) => ({
-    label,
-    index: people.findIndex((person) => person.position === label),
-  }))
-  .filter(({ index }) => index !== -1);
+const tabs = [buildTab("Current", false), buildTab("Alumni", true)];
+
+function ArrowButton({
+  direction,
+  ...props
+}: { direction: "left" | "right" } & React.ComponentProps<"button">) {
+  const Icon = direction === "left" ? ChevronLeft : ChevronRight;
+  return (
+    <button
+      type="button"
+      aria-label={direction === "left" ? "Previous people" : "Next people"}
+      className={clsx(
+        "absolute top-1/2 z-20 hidden size-10 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full bg-white text-pink-500 shadow-md transition hover:bg-pink-500 hover:text-white disabled:pointer-events-none disabled:opacity-0 lg:flex",
+        direction === "left" ? "left-3" : "right-3",
+      )}
+      {...props}
+    >
+      <Icon className="size-5" />
+    </button>
+  );
+}
 
 function TestimonialCard({
   name,
@@ -401,7 +433,7 @@ function TestimonialCard({
       style={{ opacity }}
       {...props}
       className={clsx(
-        "relative flex aspect-[2/3] w-72 shrink-0 snap-start scroll-ml-(--scroll-padding) flex-col justify-end overflow-hidden rounded-3xl sm:aspect-3/4 sm:w-96",
+        "relative flex aspect-[2/3] w-(--card-width) shrink-0 snap-center flex-col justify-end overflow-hidden rounded-3xl sm:aspect-3/4",
         isAlumni && "opacity-80 grayscale-[30%]",
       )}
     >
@@ -447,7 +479,7 @@ function TestimonialCard({
             aria-hidden="true"
           />
 
-          <figure className="relative p-6 sm:p-10 h-full flex flex-col justify-end z-10">
+          <figure className="relative p-6 h-full flex flex-col justify-end z-10">
             <blockquote className="mb-4">
               <p className="text-sm leading-snug sm:text-base md:text-lg text-center whitespace-pre-wrap text-white">
                 {typeof children === "string"
@@ -476,7 +508,7 @@ function TestimonialCard({
 
         {/* Back side */}
         <div className="absolute w-full h-full [transform:rotateY(180deg)] backface-hidden rounded-3xl bg-white">
-          <div className="flex flex-col justify-between h-full p-6 sm:p-10">
+          <div className="flex flex-col justify-between h-full p-6">
             <div className="overflow-y-auto max-h-[24rem] text-gray-800 text-[12px] text-justify max-w-[42ch] leading-relaxed whitespace-pre-line mx-auto">
               {info}
             </div>
@@ -518,8 +550,12 @@ function CallToAction() {
 
 export function Testimonials() {
   let scrollRef = useRef<HTMLDivElement | null>(null);
+  // Last person picked by a click, until the visitor scrolls by hand
+  const targetRef = useRef<number | null>(null);
   let { scrollX } = useScroll({ container: scrollRef });
   let [setReferenceWindowRef, bounds] = useMeasure();
+  const [tabIndex, setTabIndex] = useState(0);
+  const { people, groups } = tabs[tabIndex];
   let [activeIndex, setActiveIndex] = useState(0);
   const [activeInfoIndex, setActiveInfoIndex] = useState<number | null>(null);
 
@@ -531,16 +567,71 @@ export function Testimonials() {
     );
   }
 
+  // Scroll position that centers a card, ignoring the ends of the row
+  function getCenter(index: number) {
+    let element = scrollRef.current!;
+    let card = element.children[index] as HTMLElement;
+    return card.offsetLeft + card.offsetWidth / 2 - element.clientWidth / 2;
+  }
+
+  function getMaxScroll() {
+    let element = scrollRef.current!;
+    return element.scrollWidth - element.clientWidth;
+  }
+
+  // The row stops at its ends, so cards near them can't be fully centered
+  function getScrollLeft(index: number) {
+    return Math.min(Math.max(getCenter(index), 0), getMaxScroll());
+  }
+
+  function getCenteredIndex(x: number) {
+    let index = Math.round((x - getCenter(0)) / getCardStep());
+    return Math.min(Math.max(index, 0), people.length - 1);
+  }
+
   useMotionValueEvent(scrollX, "change", (x) => {
-    let index = Math.round(x / getCardStep());
-    setActiveIndex(Math.min(Math.max(index, 0), people.length - 1));
+    let target = targetRef.current;
+    if (target !== null && Math.abs(x - getScrollLeft(target)) < 2) {
+      setActiveIndex(target);
+    } else if (x < 2) {
+      setActiveIndex(0);
+    } else if (x > getMaxScroll() - 2) {
+      setActiveIndex(people.length - 1);
+    } else {
+      setActiveIndex(getCenteredIndex(x));
+    }
   });
 
   function scrollTo(index: number) {
-    scrollRef.current!.scrollTo({ left: getCardStep() * index });
+    let element = scrollRef.current!;
+    let left = getScrollLeft(index);
+    targetRef.current = index;
+    // Already there, so no scroll event will update the highlight
+    if (Math.abs(element.scrollLeft - left) < 2) setActiveIndex(index);
+    element.scrollTo({ left });
   }
 
-  // Alumni highlight their former position, so the underline loops through again
+  // Move by as many cards as fully fit on screen
+  function scrollByPage(direction: 1 | -1) {
+    let element = scrollRef.current!;
+    let visible = Math.floor(element.clientWidth / getCardStep());
+    let index =
+      getCenteredIndex(element.scrollLeft) + direction * Math.max(visible, 1);
+    scrollTo(Math.min(Math.max(index, 0), people.length - 1));
+  }
+
+  function clearTarget() {
+    targetRef.current = null;
+  }
+
+  function selectTab(index: number) {
+    clearTarget();
+    setTabIndex(index);
+    setActiveIndex(0);
+    setActiveInfoIndex(null);
+    scrollRef.current!.scrollTo({ left: 0, behavior: "instant" });
+  }
+
   const activePosition = people[activeIndex].position;
 
   return (
@@ -549,6 +640,28 @@ export function Testimonials() {
         <h2 className="text-3xl font-semibold tracking-tight text-pink-500 mb-8">
           People
         </h2>
+        <div
+          role="group"
+          aria-label="Current members or alumni"
+          className="flex justify-center gap-6 mb-4"
+        >
+          {tabs.map(({ label }, index) => (
+            <button
+              key={label}
+              type="button"
+              aria-pressed={tabIndex === index}
+              onClick={() => selectTab(index)}
+              className={clsx(
+                "cursor-pointer py-1 font-medium transition-colors",
+                tabIndex === index
+                  ? "text-pink-500"
+                  : "text-gray-400 hover:text-gray-900",
+              )}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
         <div
           role="group"
           aria-label="Jump to position"
@@ -584,39 +697,51 @@ export function Testimonials() {
           </Heading> */}
         </div>
       </Container>
-      <div
-        ref={scrollRef}
-        className={clsx([
-          "max-w-6xl mx-auto",
-          "flex gap-8 px-(--scroll-padding)",
-          "[scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
-          "snap-x snap-mandatory overflow-x-auto overscroll-x-contain scroll-smooth",
-          "[--scroll-padding:max(--spacing(6),calc((100vw-(var(--container-2xl)))/2))] lg:[--scroll-padding:max(--spacing(8),calc((100vw-(var(--container-7xl)))/2))]",
-        ])}
-      >
-        {people.map(
-          ({ img, name, title, quote, isAlumni, info }, testimonialIndex) => (
-            <TestimonialCard
-              key={testimonialIndex}
-              name={name}
-              title={title}
-              img={img}
-              bounds={bounds as unknown as DOMRectReadOnly}
-              scrollX={scrollX}
-              isAlumni={isAlumni}
-              info={info}
-              isOpen={activeInfoIndex === testimonialIndex}
-              onToggle={() =>
-                setActiveInfoIndex((prev) =>
-                  prev === testimonialIndex ? null : testimonialIndex,
-                )
-              }
-            >
-              {quote}
-            </TestimonialCard>
-          ),
-        )}
-        <div className="w-2xl shrink-0 sm:w-216" />
+      <div className="relative max-w-6xl mx-auto">
+        <ArrowButton
+          direction="left"
+          disabled={activeIndex === 0}
+          onClick={() => scrollByPage(-1)}
+        />
+        <ArrowButton
+          direction="right"
+          disabled={activeIndex === people.length - 1}
+          onClick={() => scrollByPage(1)}
+        />
+        <div
+          ref={scrollRef}
+          onWheel={clearTarget}
+          onTouchStart={clearTarget}
+          className={clsx([
+            "flex gap-8 px-[calc((100%-var(--card-width))/2)] sm:px-8 xl:px-16",
+            "[scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
+            "snap-x snap-mandatory overflow-x-auto overscroll-x-contain scroll-smooth",
+            "[--card-width:--spacing(64)] sm:[--card-width:--spacing(80)]",
+          ])}
+        >
+          {people.map(
+            ({ img, name, title, quote, isAlumni, info }, testimonialIndex) => (
+              <TestimonialCard
+                key={name}
+                name={name}
+                title={title}
+                img={img}
+                bounds={bounds as unknown as DOMRectReadOnly}
+                scrollX={scrollX}
+                isAlumni={isAlumni}
+                info={info}
+                isOpen={activeInfoIndex === testimonialIndex}
+                onToggle={() =>
+                  setActiveInfoIndex((prev) =>
+                    prev === testimonialIndex ? null : testimonialIndex,
+                  )
+                }
+              >
+                {quote}
+              </TestimonialCard>
+            ),
+          )}
+        </div>
       </div>
       <Container className="mt-6 sm:mt-16">
         <div className="flex justify-center">
