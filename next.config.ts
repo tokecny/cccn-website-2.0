@@ -1,6 +1,12 @@
 // next.config.js
 import withMDX from "@next/mdx";
 
+// Node 25 defines a global localStorage that has no working methods on the server,
+// which crashes Next's dev server. Remove it so Next sees no localStorage, as before.
+if (typeof globalThis.localStorage?.getItem !== "function") {
+  Reflect.deleteProperty(globalThis, "localStorage");
+}
+
 const withMDXConfig = withMDX({
   extension: /\.mdx$/,
 });
