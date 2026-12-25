@@ -91,8 +91,8 @@ const testimonials: Person[] = [
     title: "Clinician-Scientist",
     position: "Clinician-Scientist",
     quote: `"My brain erased everything, \nexcept your face."`,
-    isAlumni: false,
-    info: `Chattarin recently completed his M.D., During his clinical clerkship, he was often described as lacking energy and motivation—especially in the operating room, where he now vows never to return. Fortunately, he found renewed purpose in the pursuit of neuroscience, mathematics, and computer science. \n\nDriven by fundamental questions such as how humans learn, think, and make causal inferences with limited data, he aspires to one day build machines that think and learn like humans. For now, his current research focuses on auditory perceptual learning, where his colleagues endure heart sound identification tasks, while he dreams of visualizing the murmur associated cortex inside the cardiologist’s brain. \n\nWhen he’s not obsessing over work, you might catch him at a cool jazz bar, deep into music—or out on the streets capturing odd, candid moments through his lens. Talk to him about books or philosophy, and you’ll find someone as deeply curious as he is unconventional. \n\nHe has recently been admitted to the Ph.D. program at UC San Diego, where he will study under Professor Tim Brady.`,
+    isAlumni: true,
+    info: `Chattarin recently completed his M.D., During his clinical clerkship, he was often described as lacking energy and motivation—especially in the operating room, where he now vows never to return. Fortunately, he found renewed purpose in the pursuit of neuroscience, mathematics, and computer science. \n\nDriven by fundamental questions such as how humans learn, think, and make causal inferences with limited data, he aspires to one day build machines that think and learn like humans. For now, his current research focuses on auditory perceptual learning, where his colleagues endure heart sound identification tasks, while he dreams of visualizing the murmur associated cortex inside the cardiologist’s brain. \n\nWhen he’s not obsessing over work, you might catch him at a cool jazz bar, deep into music—or out on the streets capturing odd, candid moments through his lens. Talk to him about books or philosophy, and you’ll find someone as deeply curious as he is unconventional. \n\nHe is now a Ph.D. student at UC San Diego, where he study under Professor Tim Brady.`,
   },
   {
     img: "/testimonials/Bank.jpg",
@@ -109,7 +109,7 @@ const testimonials: Person[] = [
     title: "Clinician-Scientist",
     position: "Clinician-Scientist",
     quote: `"Be happy, not sappy"`,
-    isAlumni: false,
+    isAlumni: true,
     info: `Kanathip is a medical student with a deep fascination for the cognitive neuroscience of language and learning. He was enrolled in the dual MD/MSc program at Chulalongkorn University, where he developed a strong interest in the interplay between cognition, language, and culture especially in the context of metacognition and meta-learning. \n\nHis current work explores language-related cognitive impairments and strategies for manipulating learning processes. His long-term vision is what he calls “The Map of Everything” a comprehensive mapping of his entire brain. \n\nHe spent a year as a research intern at the Rademaker Lab, an experience that significantly shaped his academic and scientific perspective. He is now utilizing the grant he previously earned, while looking for the right opportunity to return and continue his work with the lab. \n\nOutside of his scientific life, he is drawn to the aesthetics of taste and scent. He can often be found roaming the city in search of memorable food, fine wine, and fragrant perfume.`,
   },
   {
@@ -118,7 +118,7 @@ const testimonials: Person[] = [
     title: "Clinician-Scientist",
     position: "Clinician-Scientist",
     quote: `"Don't forget to place your teeth \nbeneath the pillow tight."`,
-    isAlumni: false,
+    isAlumni: true,
     info: `Naphapa is a recent medical graduate from Chulalongkorn University, currently fulfilling her post-graduate service obligation. \n\nHer academic interests lie in the field of Cognitive and Behavioral Neuroscience, particularly the influence of visual experience on chest X-ray (CXR) interpretation. \n\nWith a growing curiosity in computer programming, she is actively working to sharpen her coding skills alongside her clinical training. Beyond the lab, she has been an engaged member of the medical student community and continues to bring that same energy to her current roles. \n\nOutside of science and medicine, she enjoys reading, playing guitar, spending meaningful time with people and above all else, she lives for coffee.`,
   },
   {
@@ -216,9 +216,9 @@ const testimonials: Person[] = [
     name: "Wipu Setthawong",
     title: "Medical Student",
     position: "Medical Student",
-    quote: `"I'm Wipu"`,
+    quote: `"Yo, I'm Wipu"`,
     isAlumni: false,
-    info: `Wipu joined as a medical student with an interest in computational and quantitative methods in biology. Wipu is currently studying how to use RNNs to study cognitive models.`,
+    info: `Wipu joined the lab as a medical student, with a keen interest in quantitative biology and how could we could study cognitive functions using computational simulations. \n \nCurrently, Wipu is interested in how our working memory bias arises using RNN simulations.`,
   },
   {
     img: "/testimonials/Phare.jpg",
@@ -433,7 +433,7 @@ function TestimonialCard({
       style={{ opacity }}
       {...props}
       className={clsx(
-        "relative flex aspect-[2/3] w-(--card-width) shrink-0 snap-center flex-col justify-end overflow-hidden rounded-3xl sm:aspect-3/4",
+        "relative flex aspect-[2/3] w-(--card-width) shrink-0 snap-start flex-col justify-end overflow-hidden rounded-3xl sm:aspect-3/4",
         isAlumni && "opacity-80 grayscale-[30%]",
       )}
     >
@@ -475,7 +475,7 @@ function TestimonialCard({
           />
 
           <div
-            className="absolute inset-0 rounded-3xl bg-gradient-to-t from-black from-[calc(7/16*100%)] ring-1 ring-gray-950/10 ring-inset sm:from-25% z-10"
+            className="absolute inset-0 rounded-3xl bg-gradient-to-t from-black from-35% to-transparent to-65% ring-1 ring-gray-950/10 ring-inset sm:from-25% sm:to-60% z-10"
             aria-hidden="true"
           />
 
@@ -567,11 +567,9 @@ export function Testimonials() {
     );
   }
 
-  // Scroll position that centers a card, ignoring the ends of the row
-  function getCenter(index: number) {
-    let element = scrollRef.current!;
-    let card = element.children[index] as HTMLElement;
-    return card.offsetLeft + card.offsetWidth / 2 - element.clientWidth / 2;
+  // Scroll position that puts a card leftmost, ignoring the end of the row
+  function getStart(index: number) {
+    return index * getCardStep();
   }
 
   function getMaxScroll() {
@@ -579,13 +577,13 @@ export function Testimonials() {
     return element.scrollWidth - element.clientWidth;
   }
 
-  // The row stops at its ends, so cards near them can't be fully centered
+  // The row stops at its end, so the last cards may not reach the left edge
   function getScrollLeft(index: number) {
-    return Math.min(Math.max(getCenter(index), 0), getMaxScroll());
+    return Math.min(getStart(index), getMaxScroll());
   }
 
-  function getCenteredIndex(x: number) {
-    let index = Math.round((x - getCenter(0)) / getCardStep());
+  function getLeftmostIndex(x: number) {
+    let index = Math.round(x / getCardStep());
     return Math.min(Math.max(index, 0), people.length - 1);
   }
 
@@ -598,7 +596,7 @@ export function Testimonials() {
     } else if (x > getMaxScroll() - 2) {
       setActiveIndex(people.length - 1);
     } else {
-      setActiveIndex(getCenteredIndex(x));
+      setActiveIndex(getLeftmostIndex(x));
     }
   });
 
@@ -616,11 +614,10 @@ export function Testimonials() {
     let element = scrollRef.current!;
     let visible = Math.floor(element.clientWidth / getCardStep());
     let index =
-      getCenteredIndex(element.scrollLeft) + direction * Math.max(visible, 1);
+      getLeftmostIndex(element.scrollLeft) + direction * Math.max(visible, 1);
     index = Math.min(Math.max(index, 0), people.length - 1);
-    // Reaching either end selects the outermost person, which hides the arrow
-    if (getCenter(index) < 2) index = 0;
-    if (getCenter(index) > getMaxScroll() - 2) index = people.length - 1;
+    // Reaching the end selects the last person, which hides the arrow
+    if (getStart(index) > getMaxScroll() - 2) index = people.length - 1;
     scrollTo(index);
   }
 
@@ -637,6 +634,7 @@ export function Testimonials() {
   }
 
   const activePosition = people[activeIndex].position;
+  const lastGroupSize = people.length - groups[groups.length - 1].index;
 
   return (
     <div className="overflow-hidden">
@@ -716,8 +714,12 @@ export function Testimonials() {
           ref={scrollRef}
           onWheel={clearTarget}
           onTouchStart={clearTarget}
+          style={{ "--last-group-size": lastGroupSize } as React.CSSProperties}
           className={clsx([
-            "flex gap-8 px-[calc((100%-var(--card-width))/2)] sm:px-8 xl:px-16",
+            "flex gap-8 scroll-pl-(--row-padding) pl-(--row-padding)",
+            "[--row-padding:calc((100%-var(--card-width))/2)] sm:[--row-padding:--spacing(8)] xl:[--row-padding:--spacing(16)]",
+            // Leave enough room at the end for the last position to start at the left edge
+            "pr-[max(var(--row-padding),calc(100%-var(--row-padding)-var(--last-group-size)*(var(--card-width)+--spacing(8))+--spacing(8)))]",
             "[scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
             "snap-x snap-mandatory overflow-x-auto overscroll-x-contain scroll-smooth",
             "[--card-width:--spacing(64)] sm:[--card-width:--spacing(80)]",
